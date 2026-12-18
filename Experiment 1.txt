@@ -1,0 +1,67 @@
+/*Experiment 1: Multitasking in μC/OS-II using Three Tasks 
+Platform: ARM7 + μC/OS-II (C; illustrative LPC214x target) 
+TargetInit() and Board_LED() are board-support functions to implement using the LPC2148 
+GPIO registers and your μC/OS-II port. OSTaskCreate() signatures vary slightly between 
+μC/OS-II releases; adapt to the version supplied by your laboratory. */
+
+#include "includes.h"                 // Includes μC/OS-II and processor 
+definitions. 
+#define TASK_STK_SIZE 128              // Sets stack size for each task in 
+this example. 
+#define TASK1_PRIO 5                   // Assigns priority to task 1. 
+#define TASK2_PRIO 6                   // Assigns priority to task 2. 
+#define TASK3_PRIO 7                   // Assigns priority to task 3. 
+OS_STK Task1Stk[TASK_STK_SIZE];        // Allocates task 1 stack. 
+OS_STK Task2Stk[TASK_STK_SIZE];        // Allocates task 2 stack. 
+OS_STK Task3Stk[TASK_STK_SIZE];        // Allocates task 3 stack. 
+static void Task1(void *p_arg);        // Declares task 1 function. 
+static void Task2(void *p_arg);        // Declares task 2 function. 
+static void Task3(void *p_arg);        // Declares task 3 function. 
+int main(void)                         // Starts the application. 
+{                                      // Opens main function. 
+    OSInit();                          // Initializes μC/OS-II kernel 
+objects. 
+    TargetInit();                      // Initializes board clocks and 
+required hardware; provide for your board. 
+    OSTaskCreate(Task1, 0, &Task1Stk[TASK_STK_SIZE-1], TASK1_PRIO); // 
+Creates task 1. 
+    OSTaskCreate(Task2, 0, &Task2Stk[TASK_STK_SIZE-1], TASK2_PRIO); // 
+Creates task 2. 
+    OSTaskCreate(Task3, 0, &Task3Stk[TASK_STK_SIZE-1], TASK3_PRIO); // 
+Creates task 3. 
+    OSStart();                         // Starts multitasking; normally does 
+not return. 
+    for (;;) { }                       // Safety loop if OSStart returns 
+unexpectedly. 
+}                                      // Ends main function. 
+static void Task1(void *p_arg)         // Defines task 1. 
+{                                      // Opens task 1. 
+    (void)p_arg;                       // Marks the unused argument. 
+    for (;;) {                         // Repeats task 1 forever. 
+        Board_LED(0, 1);               // Turns LED 0 on; implement 
+Board_LED for your hardware. 
+        OSTimeDlyHMSM(0,0,0,200);       // Delays task 1 for 200 ms. 
+        Board_LED(0, 0);                // Turns LED 0 off. 
+        OSTimeDlyHMSM(0,0,0,200);       // Delays task 1 for 200 ms. 
+    }                                   // Ends infinite loop. 
+}                                       // Ends task 1. 
+static void Task2(void *p_arg)          // Defines task 2. 
+{                                       // Opens task 2. 
+    (void)p_arg;                        // Marks the unused argument. 
+    for (;;) {                          // Repeats task 2 forever. 
+        Board_LED(1, 1);                // Turns LED 1 on. 
+        OSTimeDlyHMSM(0,0,0,500);       // Delays task 2 for 500 ms. 
+        Board_LED(1, 0);                // Turns LED 1 off. 
+        OSTimeDlyHMSM(0,0,0,500);       // Delays task 2 for 500 ms. 
+    }                                   // Ends infinite loop. 
+}                                       // Ends task 2. 
+static void Task3(void *p_arg)          // Defines task 3. 
+{                                       // Opens task 3. 
+    (void)p_arg;                        // Marks the unused argument. 
+    for (;;) {                          // Repeats task 3 forever. 
+        Board_LED(2, 1);                // Turns LED 2 on. 
+        OSTimeDlyHMSM(0,0,1,0);         // Delays task 3 for one second. 
+        Board_LED(2, 0);                // Turns LED 2 off. 
+        OSTimeDlyHMSM(0,0,1,0);         // Delays task 3 for one second. 
+    }                                   // Ends infinite loop. 
+}      

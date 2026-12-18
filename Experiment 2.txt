@@ -1,0 +1,53 @@
+/*Experiment 2: Semaphore as Signaling 
+Platform: ARM7 + μC/OS-II 
+Board_ToggleLED() and TargetInit() must be supplied by your board-support code. Some 
+μC/OS-II versions use different error-code names.*/
+ 
+#include "includes.h"                  // Includes μC/OS-II definitions. 
+#define STK_SIZE 128                   // Defines task stack size. 
+#define SIGNAL_TASK_PRIO 5             // Defines signaling task priority. 
+#define WAIT_TASK_PRIO 6               // Defines waiting task priority. 
+OS_EVENT *SignalSem;                   // Declares a pointer to the 
+semaphore object. 
+OS_STK SignalStk[STK_SIZE];            // Reserves stack for signaling task. 
+OS_STK WaitStk[STK_SIZE];              // Reserves stack for waiting task. 
+static void SignalTask(void *p_arg);   // Declares signaling task. 
+static void WaitTask(void *p_arg);     // Declares waiting task. 
+int main(void)                         // Starts program execution. 
+{                                      // Opens main. 
+    OSInit();                          // Initializes μC/OS-II. 
+    TargetInit();                      // Initializes board support. 
+    SignalSem = OSSemCreate(0);        // Creates semaphore initially 
+unavailable. 
+    OSTaskCreate(SignalTask,0,&SignalStk[STK_SIZE-1],SIGNAL_TASK_PRIO); // 
+Creates producer task. 
+    OSTaskCreate(WaitTask,0,&WaitStk[STK_SIZE-1],WAIT_TASK_PRIO);       // 
+Creates waiting task. 
+    OSStart();                         // Starts the scheduler. 
+    for (;;) { }                       // Prevents fall-through. 
+}                                      // Ends main. 
+static void SignalTask(void *p_arg)    // Defines task that sends a signal. 
+{                                      // Opens signaling task. 
+    INT8U err;                         // Stores μC/OS-II error code. 
+    (void)p_arg;                       // Marks argument unused. 
+    for (;;) {                         // Repeats signaling. 
+        OSTimeDlyHMSM(0,0,2,0);         // Waits two seconds before 
+signaling. 
+        OSSemPost(SignalSem);          // Posts semaphore to wake the 
+waiting task. 
+    }                                  // Ends loop. 
+}                                      // Ends signaling task. 
+static void WaitTask(void *p_arg)      // Defines task that waits for the 
+signal. 
+{                                      // Opens waiting task. 
+    INT8U err;                         // Receives semaphore pend status. 
+    (void)p_arg;                       // Marks argument unused. 
+    for (;;) {                         // Repeats wait operation. 
+        OSSemPend(SignalSem,0,&err);   // Blocks until semaphore is posted. 
+        if (err == OS_ERR_NONE) {      // Checks whether semaphore wait 
+succeeded. 
+            Board_ToggleLED(0);        // Toggles an LED to show the 
+received signal. 
+        }                              // Ends success check. 
+    }                                  // Ends loop. 
+}                                      // Ends waiting task.

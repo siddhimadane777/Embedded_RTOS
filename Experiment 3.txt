@@ -1,0 +1,55 @@
+/*Experiment 3: Semaphore as Synchronizing 
+Platform: ARM7 + μC/OS-II 
+This example demonstrates task-to-task synchronization: SyncTask proceeds only after 
+WorkerTask posts DoneSem. */
+
+
+#include "includes.h"                  // Includes RTOS declarations. 
+#define STK_SIZE 128                   // Defines stack size. 
+#define WORKER_PRIO 5                  // Defines worker task priority. 
+#define SYNC_PRIO 6                    // Defines synchronizing task 
+priority. 
+OS_EVENT *DoneSem;                     // Declares semaphore used to 
+indicate completion. 
+OS_STK WorkerStk[STK_SIZE];            // Reserves worker task stack. 
+OS_STK SyncStk[STK_SIZE];              // Reserves synchronizer task stack. 
+static void WorkerTask(void *p_arg);   // Declares worker task. 
+static void SyncTask(void *p_arg);     // Declares synchronizer task. 
+int main(void)                         // Program entry point. 
+{                                      // Opens main. 
+    OSInit();                          // Initializes RTOS. 
+    TargetInit();                      // Initializes target hardware. 
+    DoneSem = OSSemCreate(0);          // Creates completion semaphore. 
+    OSTaskCreate(WorkerTask,0,&WorkerStk[STK_SIZE-1],WORKER_PRIO); // 
+Creates worker. 
+    OSTaskCreate(SyncTask,0,&SyncStk[STK_SIZE-1],SYNC_PRIO); // Creates 
+synchronizer. 
+    OSStart();                         // Starts scheduler. 
+    for (;;) { }                       // Safety loop. 
+}                                      // Ends main. 
+static void WorkerTask(void *p_arg)    // Performs a simulated operation. 
+{                                      // Opens worker. 
+    (void)p_arg;                       // Marks argument unused. 
+    for (;;) {                         // Repeats work cycle. 
+        Board_SetLED(1,1);             // Indicates work has started. 
+        OSTimeDlyHMSM(0,0,1,0);         // Simulates one second of work. 
+        Board_SetLED(1,0);             // Indicates work has completed. 
+        OSSemPost(DoneSem);            // Signals completion to 
+synchronizer. 
+        OSTimeDlyHMSM(0,0,0,100);       // Allows other tasks to run. 
+    }                                  // Ends loop. 
+}                                      // Ends worker. 
+static void SyncTask(void *p_arg)      // Waits for work completion. 
+{                                      // Opens synchronizer. 
+    INT8U err;                         // Stores semaphore error status. 
+    (void)p_arg;                       // Marks argument unused. 
+    for (;;) {                         // Repeats synchronization. 
+        OSSemPend(DoneSem,0,&err);     // Waits until worker signals 
+completion. 
+        if (err == OS_ERR_NONE) {      // Verifies successful 
+synchronization. 
+            Board_ToggleLED(0);        // Toggles LED only after worker 
+completion. 
+        }                              // Ends status check. 
+    }                                  // Ends loop. 
+}                                      // Ends synchronizer.

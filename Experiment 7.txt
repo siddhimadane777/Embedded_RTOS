@@ -1,0 +1,48 @@
+/*Experiment 7: Cloud-Ready Weather Station using DHT11/DHT22 
+Platform: NodeMCU ESP8266 (Arduino framework; not ARM7) 
+This is the sensor and Wi-Fi foundation. Cloud upload requires the selected platform endpoint, 
+authentication token, and current API format; these are intentionally not fabricated. Keep 
+credentials private. */
+
+#include <ESP8266WiFi.h>              // Includes ESP8266 Wi-Fi support. 
+#include <DHT.h>                      // Includes DHT sensor library. 
+const char* ssid = "YOUR_WIFI_NAME";  // Sets Wi-Fi network name. 
+const char* password = "YOUR_PASSWORD"; // Sets Wi-Fi password. 
+#define DHTPIN D4                     // Selects DHT data pin on NodeMCU. 
+#define DHTTYPE DHT11                 // Selects DHT11; change to DHT22 when 
+used. 
+DHT dht(DHTPIN, DHTTYPE);             // Creates DHT sensor object. 
+void setup()                          // Runs once after reset. 
+{                                     // Opens setup. 
+    Serial.begin(115200);             // Starts serial monitor. 
+    dht.begin();                      // Initializes temperature/humidity 
+sensor. 
+    WiFi.begin(ssid, password);       // Starts Wi-Fi connection. 
+    while (WiFi.status() != WL_CONNECTED) { // Waits until Wi-Fi connects. 
+        delay(500);                   // Waits half a second. 
+        Serial.print(".");            // Shows connection progress. 
+    }                                 // Ends connection wait. 
+    Serial.println();                 // Moves to a new serial line. 
+    Serial.print("IP: ");             // Prints IP label. 
+    Serial.println(WiFi.localIP());   // Displays assigned IP address. 
+}                                     // Ends setup. 
+void loop()                           // Runs continuously. 
+{                                     // Opens loop. 
+    float humidity = dht.readHumidity(); // Reads relative humidity. 
+    float temperature = dht.readTemperature(); // Reads temperature in 
+Celsius. 
+    if (isnan(humidity) || isnan(temperature)) { // Checks for sensor read 
+failure. 
+        Serial.println("DHT read failed"); // Reports sensor failure. 
+        delay(2000);                  // Waits before retrying. 
+        return;                       // Skips the rest of this loop 
+iteration. 
+    }                                 // Ends error check. 
+    Serial.print("Temperature C: ");  // Prints temperature label. 
+    Serial.println(temperature);      // Prints temperature reading. 
+    Serial.print("Humidity %: ");     // Prints humidity label. 
+    Serial.println(humidity);         // Prints humidity reading. 
+    // Upload these readings to your selected IoT platform using its 
+documented HTTPS/MQTT API. 
+    delay(10000);                     // Samples every ten seconds. 
+}                                     // Ends loop.

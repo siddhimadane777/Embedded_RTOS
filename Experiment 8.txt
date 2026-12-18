@@ -1,0 +1,50 @@
+/*Experiment 8: IoT-Based Wireless Home Automation using ESP8266 
+Platform: NodeMCU ESP8266 (Arduino framework; not ARM7) 
+Use only a properly rated, isolated relay module. Do not wire mains voltage on a breadboard; 
+have mains-side wiring performed by a qualified person. Some relay boards are active-LOW 
+and require inverted logic. For real deployment, add authentication and use a secured network. */
+
+#include <ESP8266WiFi.h>              // Includes Wi-Fi and TCP/IP support. 
+#include <ESP8266WebServer.h>         // Includes a small HTTP server. 
+const char* ssid = "YOUR_WIFI_NAME";  // Sets Wi-Fi network name. 
+const char* password = "YOUR_PASSWORD"; // Sets Wi-Fi password. 
+const int relayPin = D1;              // Selects relay module control pin. 
+ESP8266WebServer server(80);          // Creates web server on port 80. 
+void handleRoot()                     // Defines home page handler. 
+{                                     // Opens handler. 
+    server.send(200, "text/plain", "Use /on or /off to control the relay."); 
+// Sends instructions. 
+}                                     // Ends handler. 
+void handleOn()                       // Defines relay ON handler. 
+{                                     // Opens handler. 
+    digitalWrite(relayPin, HIGH);     // Activates relay for active-HIGH 
+modules. 
+    server.send(200, "text/plain", "Relay ON"); // Sends status response. 
+}                                     // Ends handler. 
+void handleOff()                      // Defines relay OFF handler. 
+{                                     // Opens handler. 
+    digitalWrite(relayPin, LOW);      // Deactivates relay for active-HIGH 
+modules. 
+    server.send(200, "text/plain", "Relay OFF"); // Sends status response. 
+}                                     // Ends handler. 
+void setup()                          // Runs once after reset. 
+{                                     // Opens setup. 
+    Serial.begin(115200);             // Starts serial monitor. 
+    pinMode(relayPin, OUTPUT);        // Configures relay pin as output. 
+    digitalWrite(relayPin, LOW);      // Starts with relay off. 
+    WiFi.begin(ssid, password);       // Starts Wi-Fi connection. 
+    while (WiFi.status() != WL_CONNECTED) { // Waits for network connection. 
+        delay(500);                   // Waits briefly. 
+        Serial.print(".");            // Shows progress. 
+    }                                 // Ends wait. 
+    Serial.println(WiFi.localIP());  // Prints address for browser access. 
+    server.on("/", handleRoot);      // Registers home page. 
+    server.on("/on", handleOn);      // Registers relay ON route. 
+    server.on("/off", handleOff);    // Registers relay OFF route. 
+    server.begin();                  // Starts HTTP server. 
+}                                     // Ends setup. 
+void loop()                           // Runs continuously. 
+{                                     // Opens loop. 
+    server.handleClient();            // Processes incoming browser 
+requests. 
+}                                     // Ends loop.

@@ -1,0 +1,45 @@
+/*Experiment 6: Ultrasonic Door Opener with Servo 
+Platform: Arduino Uno (C++ in Arduino IDE; not ARM7) 
+Use a separate suitable 5 V supply for the servo if required and connect grounds together. Do 
+not power a high-current servo directly from an Arduino GPIO pin. */
+
+#include <Servo.h>                    // Includes servo motor control 
+library. 
+const int trigPin = 9;                // Selects ultrasonic trigger pin. 
+const int echoPin = 10;               // Selects ultrasonic echo pin. 
+const int servoPin = 6;               // Selects servo signal pin. 
+const int openDistanceCm = 20;        // Sets door-opening distance 
+threshold. 
+Servo doorServo;                      // Creates servo control object. 
+void setup()                          // Runs once after reset. 
+{                                     // Opens setup. 
+    pinMode(trigPin, OUTPUT);         // Configures trigger pin as output. 
+    pinMode(echoPin, INPUT);          // Configures echo pin as input. 
+    doorServo.attach(servoPin);       // Connects servo object to servo pin. 
+    doorServo.write(0);               // Starts with door closed. 
+    Serial.begin(9600);               // Starts serial monitor. 
+}                                     // Ends setup. 
+void loop()                           // Runs continuously. 
+{                                     // Opens main loop. 
+    digitalWrite(trigPin, LOW);       // Ensures trigger starts low. 
+    delayMicroseconds(2);             // Waits briefly for stable low. 
+    digitalWrite(trigPin, HIGH);      // Sends ultrasonic trigger pulse. 
+    delayMicroseconds(10);            // Holds trigger high for 10 
+microseconds. 
+    digitalWrite(trigPin, LOW);       // Ends trigger pulse. 
+    unsigned long duration = pulseIn(echoPin, HIGH, 30000UL); // Measures 
+echo with timeout. 
+    float distanceCm = duration * 0.0343f / 2.0f; // Converts echo time to 
+distance. 
+    if (duration > 0 && distanceCm <= openDistanceCm) { // Checks for a 
+nearby object. 
+        doorServo.write(90);          // Opens door to 90 degrees. 
+        Serial.println("Door open");  // Reports door state. 
+    } else {                          // Handles no object or distant 
+object. 
+        doorServo.write(0);           // Closes door. 
+        Serial.println("Door closed"); // Reports door state. 
+    }                                 // Ends decision. 
+    delay(200);                       // Waits before next distance 
+measurement. 
+}                                     // Ends loop.

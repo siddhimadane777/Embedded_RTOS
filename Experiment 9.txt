@@ -1,0 +1,42 @@
+/*Experiment 9: Blink Four LEDs using Raspberry Pi 
+Platform: Raspberry Pi using C  */
+
+#include <gpiod.h>                    // Includes Linux GPIO character
+device API. 
+#include <stdio.h>                    // Includes printf and error output. 
+#include <unistd.h>                   // Includes sleep function. 
+int main(void)                        // Starts the C program. 
+{                                     // Opens main. 
+    const char *chipname = "/dev/gpiochip0"; // Selects GPIO chip device. 
+    unsigned int pins[4] = {17, 18, 22, 23}; // Selects BCM GPIO numbers for 
+four LEDs. 
+    struct gpiod_chip *chip = gpiod_chip_open(chipname); // Opens GPIO chip. 
+    if (chip == NULL) { perror("gpiod_chip_open"); return 1; } // Stops if 
+chip cannot open. 
+    struct gpiod_line *lines[4];      // Declares four GPIO line handles. 
+    for (int i = 0; i < 4; i++) {     // Iterates over each LED line. 
+        lines[i] = gpiod_chip_get_line(chip, pins[i]); // Obtains GPIO line 
+handle. 
+        if (lines[i] == NULL) { perror("gpiod_chip_get_line"); 
+gpiod_chip_close(chip); return 1; } // Handles lookup error. 
+        if (gpiod_line_request_output(lines[i], "four-led-blink", 0) < 0) { 
+perror("request output"); gpiod_chip_close(chip); return 1; } // Requests 
+output low. 
+    }                                          // Ends GPIO setup loop. 
+    for (;;) {                                 // Repeats blinking forever. 
+        for (int i = 0; i < 4; i++) {          // Turns each LED on. 
+            gpiod_line_set_value(lines[i], 1); // Sets current LED high. 
+        }                                      // Ends turn-on loop. 
+        sleep(1);                           // Keeps LEDs on for one second. 
+        for (int i = 0; i < 4; i++) { // Turns each LED off. 
+            gpiod_line_set_value(lines[i], 0); // Sets current LED low. 
+        }                             // Ends turn-off loop. 
+        sleep(1);                     // Keeps LEDs off for one second. 
+    }                                 // Ends blink loop. 
+    for (int i = 0; i < 4; i++) {     // Releases each GPIO line if loop is 
+changed to exit. 
+        gpiod_line_release(lines[i]); // Releases GPIO line resource. 
+    }                                 // Ends release loop. 
+    gpiod_chip_close(chip);           // Closes GPIO chip handle. 
+    return 0;                         // Returns success status. 
+}                                     // Ends main.

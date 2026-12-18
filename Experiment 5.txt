@@ -1,0 +1,63 @@
+/*Experiment 5: Queue Message Passing 
+Platform: ARM7 + μC/OS-II 
+This is a simple pointer queue. For production-quality code, use a buffer pool or ensure each 
+payload slot is not overwritten before its consumer has finished with it. */
+
+#include "includes.h"                  // Includes RTOS definitions. 
+#define STK_SIZE 128                   // Defines task stack size. 
+#define Q_SIZE 8                       // Defines number of queue entries. 
+#define PROD_PRIO 5                    // Defines producer priority. 
+#define CONS_PRIO 6                    // Defines consumer priority. 
+OS_EVENT *MsgQueue;                    // Declares queue object. 
+void *QueueStorage[Q_SIZE];            // Reserves storage for queue 
+pointers. 
+OS_STK ProdStk[STK_SIZE];              // Reserves producer stack. 
+OS_STK ConsStk[STK_SIZE];              // Reserves consumer stack. 
+static INT32U Payload[Q_SIZE];         // Holds persistent message values. 
+static void ProducerTask(void *p_arg); // Declares producer task. 
+static void ConsumerTask(void *p_arg); // Declares consumer task. 
+int main(void)                         // Starts application. 
+{                                      // Opens main. 
+    OSInit();                          // Initializes μC/OS-II. 
+    TargetInit();                      // Initializes target board. 
+    MsgQueue = OSQCreate(&QueueStorage[0],Q_SIZE); // Creates queue with 
+eight entries. 
+    OSTaskCreate(ProducerTask,0,&ProdStk[STK_SIZE-1],PROD_PRIO); // Creates 
+producer. 
+    OSTaskCreate(ConsumerTask,0,&ConsStk[STK_SIZE-1],CONS_PRIO); // Creates 
+consumer. 
+    OSStart();                         // Starts scheduler. 
+    for (;;) { }                       // Safety loop. 
+}                                      // Ends main. 
+static void ProducerTask(void *p_arg)  // Produces queue messages. 
+{                                      // Opens producer. 
+    INT8U err;                         // Stores queue-post status. 
+    INT32U i = 0;                      // Initializes sequence counter. 
+    (void)p_arg;                       // Marks argument unused. 
+    for (;;) {                         // Repeats production. 
+        Payload[i % Q_SIZE] = i;       // Stores value in a persistent 
+buffer slot. 
+        err = OSQPost(MsgQueue,(void *)&Payload[i % Q_SIZE]); // Enqueues 
+payload address. 
+        if (err == OS_ERR_NONE) {      // Checks successful enqueue. 
+            i++;                       // Advances sequence only after 
+successful enqueue. 
+        }                              // Ends success check. 
+        OSTimeDlyHMSM(0,0,0,500);       // Waits 500 ms before next message. 
+    }                                  // Ends loop. 
+}                                      // Ends producer. 
+static void ConsumerTask(void *p_arg)  // Consumes queue messages. 
+{                                      // Opens consumer. 
+    INT8U err;                         // Stores queue-receive status. 
+    void *received;                    // Holds dequeued payload pointer. 
+    (void)p_arg;                       // Marks argument unused. 
+    for (;;) {                         // Repeats consumption. 
+        received = OSQPend(MsgQueue,0,&err); // Blocks until a queue item is 
+available. 
+        if ((err == OS_ERR_NONE) && (received != (void *)0)) { // Validates 
+item. 
+            Board_DisplayNumber(*(INT32U *)received); // Displays received 
+number. 
+        }                              // Ends validation. 
+    }                                  // Ends loop. 
+}                                      // Ends consumer.

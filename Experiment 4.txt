@@ -1,0 +1,57 @@
+/*Experiment 4: Mailbox Message Passing 
+Platform: ARM7 + μC/OS-II 
+Mailbox messages pass pointers, not copies. The payload must remain valid while the receiver 
+uses it. OSMboxPost() return handling may be added according to your μC/OS-II version. */
+
+
+#include "includes.h"                  // Includes μC/OS-II API. 
+#define STK_SIZE 128                   // Defines stack size. 
+#define SEND_PRIO 5                    // Defines sender priority. 
+#define RECV_PRIO 6                    // Defines receiver priority. 
+OS_EVENT *MsgBox;                      // Declares mailbox object. 
+OS_STK SendStk[STK_SIZE];              // Reserves sender stack. 
+OS_STK RecvStk[STK_SIZE];              // Reserves receiver stack. 
+static INT32U MessageValue = 0;        // Stores message payload in static 
+memory. 
+static void SendTask(void *p_arg);     // Declares sender task. 
+static void RecvTask(void *p_arg);     // Declares receiver task. 
+int main(void)                         // Starts application. 
+{                                      // Opens main. 
+    OSInit();                          // Initializes RTOS. 
+    TargetInit();                      // Initializes hardware. 
+    MsgBox = OSMboxCreate((void *)0);  // Creates an empty mailbox. 
+    OSTaskCreate(SendTask,0,&SendStk[STK_SIZE-1],SEND_PRIO); // Creates 
+sender. 
+    OSTaskCreate(RecvTask,0,&RecvStk[STK_SIZE-1],RECV_PRIO); // Creates 
+receiver. 
+    OSStart();                         // Starts multitasking. 
+    for (;;) { }                       // Safety loop. 
+}                                      // Ends main. 
+static void SendTask(void *p_arg)      // Sends messages to mailbox. 
+{                                      // Opens sender task. 
+    INT8U err;                         // Stores post status. 
+    (void)p_arg;                       // Marks argument unused. 
+    for (;;) {                         // Repeats message transmission. 
+        MessageValue++;                // Increments message sequence 
+number. 
+        OSMboxPost(MsgBox,(void *)&MessageValue); // Posts address of 
+persistent payload. 
+        OSTimeDlyHMSM(0,0,1,0);         // Waits one second before next 
+message. 
+    }                                  // Ends loop. 
+}                                      // Ends sender. 
+static void RecvTask(void *p_arg)      // Receives mailbox messages. 
+{                                      // Opens receiver task. 
+    INT8U err;                         // Stores receive status. 
+    void *received;                    // Holds pointer to received payload. 
+    (void)p_arg;                       // Marks argument unused. 
+    for (;;) {                         // Repeats receive operation. 
+        received = OSMboxPend(MsgBox,0,&err); // Blocks until a message 
+arrives. 
+        if ((err == OS_ERR_NONE) && (received != (void *)0)) { // Validates 
+message. 
+            Board_DisplayNumber(*(INT32U *)received); // Displays received 
+sequence number. 
+        }                              // Ends validation. 
+    }                                  // Ends loop. 
+}                                      // Ends receiver.
